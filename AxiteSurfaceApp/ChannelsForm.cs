@@ -50,7 +50,8 @@ namespace AxiteSurfaceApp
 
             checkBox3.Checked = MotorFader;   // vinkje 'motor fader' gelijk aan de standaard
 
-            SetupMonitorWheel();   // muiswieltje op de CRM-potmeters
+            SetupMonitorWheel();        // muiswieltje op de CRM-potmeters
+            SetupModuleEncoderWheel();  // muiswieltje op de module-encoders onder de displays
 
             buttonNotVisable();
 

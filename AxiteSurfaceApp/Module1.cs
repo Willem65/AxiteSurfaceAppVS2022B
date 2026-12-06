@@ -52,6 +52,39 @@ namespace AxiteSurfaceApp
         }
 
 
+        //---------------------- Muiswieltje op de module-encoders ----------------------------------
+        // Boven de -, + of o van een module-encoder (buttonN_2EncN, buttonN_1EncP, buttonN_3Enc):
+        // elke wieltjesklik = 1 encoderstap, precies zoals een klik op - of + (stap, daarna 0).
+        void SetupModuleEncoderWheel()
+        {
+            for (int n = 1; n <= 6; n++)
+            {
+                int m = n - 1;
+                string[] names = { "button" + n + "_2EncN", "button" + n + "_1EncP", "button" + n + "_3Enc" };
+                foreach (string name in names)
+                {
+                    Control c = Controls.Find(name, true).FirstOrDefault();
+                    if (c == null)
+                        continue;
+                    c.MouseWheel += (s, e) =>
+                    {
+                        int notches = e.Delta / 120;   // 1 wieltjesklik = 120
+                        if (notches == 0)
+                            notches = Math.Sign(e.Delta);
+                        int step = notches > 0 ? 1 : -1;
+                        for (int i = 0; i < Math.Abs(notches); i++)
+                        {
+                            sensor(1048 + m, step);
+                            sensor(1048 + m, 0);
+                        }
+                        HandledMouseEventArgs he = e as HandledMouseEventArgs;
+                        if (he != null)
+                            he.Handled = true;
+                    };
+                }
+            }
+        }
+
         //---------------------- Faders ------------------------------------------------------------
         // true terwijl de app zelf een fader verzet omdat de engine dat stuurt: dan niet terugsturen
         bool faderFromEngine = false;
