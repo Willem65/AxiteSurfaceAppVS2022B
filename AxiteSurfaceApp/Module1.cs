@@ -44,7 +44,7 @@ namespace AxiteSurfaceApp
             else if (bTxt == "Start")
                 sensor(1078+m, UpDown);
             else if (bTxt == "-")  
-                sensor(1048 + m, UpDown-1);  //<---------------------- Contact encoder min
+                sensor(1048 + m, -UpDown);   //<---------------------- Contact encoder min (indrukken -1, loslaten 0; spiegelbeeld van +)
             else if (bTxt == "+")
                 sensor(1048 + m, UpDown);    //<---------------------- Contact encoder plus
             else if (bTxt == "o")
