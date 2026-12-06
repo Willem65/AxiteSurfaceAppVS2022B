@@ -35,6 +35,12 @@ namespace AxiteSurfaceApp
         public ChannelsForm()
         {
             InitializeComponent();
+
+            // Formulier eerst in het geheugen tekenen en dan in één keer tonen:
+            // voorkomt het witte blokje als een displaylabel korter wordt
+            // (bijv. LineIn1 -> Off) en de achtergrondafbeelding opnieuw getekend wordt.
+            this.DoubleBuffered = true;
+
             buttonNotVisable();
 
             NAudio.CoreAudioApi.MMDeviceEnumerator enumerator = new NAudio.CoreAudioApi.MMDeviceEnumerator();

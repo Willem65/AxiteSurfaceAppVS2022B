@@ -93,8 +93,14 @@ namespace AxiteSurfaceApp
                     // Find label by name module nr
                     var displayByName = Controls.Find("labelModule" + t, true).FirstOrDefault();
 
+                    // Alleen bijwerken als regel 1 echt "Mod <nr>" is. Bij ">Source<", "Dump",
+                    // "Prog" enz. blijft het laatst bekende modulenummer gewoon staan.
                     if (displayByName != null && obje == 1024 + t - 1)
-                        displayByName.Text = Val.Substring(5, 2);
+                    {
+                        string line1 = Val.Trim();
+                        if (line1.StartsWith("Mod "))
+                            displayByName.Text = line1.Substring(4).Trim();
+                    }
 
 
 

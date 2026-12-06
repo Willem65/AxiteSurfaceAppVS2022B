@@ -749,11 +749,25 @@ MBN_EXPORT void mSetActuatorData(struct mbn_handler *mbn, unsigned short object,
 	
 	if( (object >= 1024) && (object <=1035) )   //Display text
 	{
-		int val = data.Octets;
+		// C# leest altijd precies 8 tekens na "#oooo_": maak de tekst dus
+		// precies 8 tekens (korter: links aanvullen met spaties = rechts uitgelijnd,
+		// zoals voorheen; langer: afkappen).
+		// '#' en stuurtekens worden een spatie, anders raakt de C#-parser in de war.
+		char txt[9];
+		int i;
+		for (i = 0; i < 8 && data.Octets != NULL && data.Octets[i] != 0; i++)
+		{
+			unsigned char c = data.Octets[i];
+			if (c < 0x20 || c == '#' || c == 0x7F)
+				c = ' ';
+			txt[i] = (char)c;
+		}
+		txt[i] = '\0';
+
 		objct = (int)object;
 		char buffer[OBJVALBUF];
-		sprintf(buffer, "#%04d_%08s", objct, val); 
-		concatenateStr(buffer);	
+		sprintf(buffer, "#%04d_%8s", objct, txt);
+		concatenateStr(buffer);
 	}
 	
 	// labels
