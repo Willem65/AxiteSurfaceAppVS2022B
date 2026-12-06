@@ -58,7 +58,14 @@ namespace AxiteSurfaceApp
             CustomFader.FaderCtrl f = (CustomFader.FaderCtrl)sender;
             string faderModule = f.Name;
             int m = Convert.ToInt32(faderModule.Substring(9, 1))- 1;
-            sensor(1084 + m, f.Value);
+
+            // Dode zone onderaan: stand 0..5 telt als helemaal dicht (0), zodat een fader
+            // die een tikje boven nul staat de bronkeuze niet blokkeert (fader moet dicht zijn).
+            int value = f.Value;
+            if (value <= 5)
+                value = 0;
+
+            sensor(1084 + m, value);
         }
         //-------------------------- END sending Sensors---------------------------------------------------------------------------------------------------
 

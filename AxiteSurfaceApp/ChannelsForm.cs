@@ -41,6 +41,8 @@ namespace AxiteSurfaceApp
             // (bijv. LineIn1 -> Off) en de achtergrondafbeelding opnieuw getekend wordt.
             this.DoubleBuffered = true;
 
+            VuMetersReset();   // VU-meters starten op nul
+
             buttonNotVisable();
 
             NAudio.CoreAudioApi.MMDeviceEnumerator enumerator = new NAudio.CoreAudioApi.MMDeviceEnumerator();
