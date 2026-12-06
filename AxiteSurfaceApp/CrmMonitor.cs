@@ -14,7 +14,12 @@ namespace AxiteSurfaceApp
 {
     public partial class ChannelsForm : Form
     {
-        int levelMon=500;
+        // Eigen stand per potmeter (1339..1342); wordt bijgewerkt met wat de engine terugstuurt
+        int[] levelMon = { 500, 500, 500, 500 };
+        const int MON_STEP = 20;   // stap per klik (van 0..1023)
+        // Moment van de laatste eigen verdraaiing per potmeter: kort daarna de (mogelijk oude)
+        // waarde van de engine negeren, anders kan die de klik meteen terugdraaien.
+        readonly DateTime[] levelMonLocal = new DateTime[4];
 
         private void buttonCRMmonitor_MouseDown(object sender, MouseEventArgs e)
         {
@@ -41,22 +46,26 @@ namespace AxiteSurfaceApp
 
             if (buttonName == "button")     //<---------- Button On/Off
                 sensor(1230 + m, UpDown);
-            else if (buttonName == "butMec")
+            else if (buttonName == "butMec" && UpDown == 1)   // alleen bij indrukken, niet ook bij loslaten
             {
-                EncoderTurn(m, -20);  //<---------- Contact encoder plus
+                EncoderTurn(m, -MON_STEP);  //<---------- Contact encoder min
             }
-            else if (buttonName == "butPec")
+            else if (buttonName == "butPec" && UpDown == 1)
             {
-                EncoderTurn(m, 20);  //<---------- Contact encoder plus
+                EncoderTurn(m, MON_STEP);   //<---------- Contact encoder plus
             }
         }
 
         private void EncoderTurn(int m, int direction)
         {
-            levelMon = levelMon + direction;
-            if (levelMon >= 1023) levelMon = 1023;
-            if (levelMon <= 0) levelMon = 0;
-            sensor(1339 + m, levelMon); 
+            if (m < 0 || m >= levelMon.Length)
+                return;
+            int level = levelMon[m] + direction;
+            if (level > 1023) level = 1023;
+            if (level < 0) level = 0;
+            levelMon[m] = level;
+            levelMonLocal[m] = DateTime.Now;
+            sensor(1339 + m, level);
         }
 
 
@@ -95,6 +104,10 @@ namespace AxiteSurfaceApp
             {
                 if (obje == 1339 + t - 1)
                 {
+                    // Stand van de engine overnemen, zodat de volgende klik vanaf de echte stand rekent
+                    if (t >= 1 && t <= levelMon.Length && (DateTime.Now - levelMonLocal[t - 1]).TotalMilliseconds > 500)
+                        levelMon[t - 1] = Math.Max(0, Math.Min(1023, intVal));
+
                     // Find button by name Potentialmeters                 
                     Button buttonByName = Controls.Find("_" + t.ToString("D2") + "butPec", true).FirstOrDefault() as Button;
 

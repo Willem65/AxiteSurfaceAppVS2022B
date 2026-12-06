@@ -53,11 +53,56 @@ namespace AxiteSurfaceApp
 
 
         //---------------------- Faders ------------------------------------------------------------
+        // true terwijl de app zelf een fader verzet omdat de engine dat stuurt: dan niet terugsturen
+        bool faderFromEngine = false;
+        // moment van de laatste eigen faderbeweging per fader: kort daarna de engine-waarde negeren
+        readonly DateTime[] faderLocal = new DateTime[6];
+
+        // Na Connect: de eigen faderstanden naar de engine sturen, zoals een surface zonder
+        // motorfaders doet. De node is pas na ~1-2 s online (daarvoor gooit de dll sensorwaarden
+        // weg), daarom 5 keer, 1 keer per seconde. Dezelfde waarde nog eens sturen kan geen kwaad.
+        System.Windows.Forms.Timer faderSyncTimer;
+        int faderSyncCount;
+
+        void StartFaderSync()
+        {
+            faderSyncCount = 0;
+            if (faderSyncTimer == null)
+            {
+                faderSyncTimer = new System.Windows.Forms.Timer();
+                faderSyncTimer.Interval = 1000;
+                faderSyncTimer.Tick += (s, ev) =>
+                {
+                    SendAllFaders();
+                    if (++faderSyncCount >= 5)
+                        faderSyncTimer.Stop();
+                };
+            }
+            faderSyncTimer.Start();
+        }
+
+        void SendAllFaders()
+        {
+            CustomFader.FaderCtrl[] faders = { faderCtrl1, faderCtrl2, faderCtrl3, faderCtrl4, faderCtrl5, faderCtrl6 };
+            for (int m = 0; m < faders.Length; m++)
+            {
+                int value = faders[m].Value;
+                if (value <= 5)
+                    value = 0;   // zelfde dode zone als bij bewegen
+                sensor(1084 + m, value);
+            }
+        }
+
         private void picSliders_ValueChanged(object sender, System.EventArgs e)
         {
+            if (faderFromEngine)
+                return;
+
             CustomFader.FaderCtrl f = (CustomFader.FaderCtrl)sender;
             string faderModule = f.Name;
             int m = Convert.ToInt32(faderModule.Substring(9, 1))- 1;
+            if (m >= 0 && m < faderLocal.Length)
+                faderLocal[m] = DateTime.Now;
 
             // Dode zone onderaan: stand 0..5 telt als helemaal dicht (0), zodat een fader
             // die een tikje boven nul staat de bronkeuze niet blokkeert (fader moet dicht zijn).
@@ -199,24 +244,24 @@ namespace AxiteSurfaceApp
                 if (intVal > 1023) intVal = 1024;
                 if (intVal < 1) intVal = 0;
 
-                if (MotorFader == true)
+                // Fader op het scherm de stand van de engine laten volgen, zodat scherm en engine
+                // het eens zijn (anders kan de engine een fader "open" denken terwijl hij op het
+                // scherm dicht staat, en weigert hij een andere source).
+                // Niet vlak na een eigen beweging (500 ms), anders vecht de terugkomende waarde met de muis.
+                int fi = obje - 1084;
+                if (MotorFader == true && fi >= 0 && fi < faderLocal.Length
+                    && (DateTime.Now - faderLocal[fi]).TotalMilliseconds > 500)
                     {
                         if (intVal > 1023) intVal = 1024;
                         if (intVal < 1) intVal = 0;
 
-                        if (obje == 1084)
-                            faderCtrl1.Value = intVal;
-                        else if (obje == 1085)
-                            faderCtrl2.Value = intVal;
-                        else if (obje == 1086)
-                            faderCtrl3.Value = intVal;
-                        else if (obje == 1087)
-                            faderCtrl4.Value = intVal;
-                        else if (obje == 1088)
-                            faderCtrl5.Value = intVal;
-                        else if (obje == 1089)
-                            faderCtrl6.Value = intVal;
-                        
+                        CustomFader.FaderCtrl[] faders = { faderCtrl1, faderCtrl2, faderCtrl3, faderCtrl4, faderCtrl5, faderCtrl6 };
+                        if (faders[fi].Value != intVal)
+                        {
+                            faderFromEngine = true;   // niet terugsturen naar de engine
+                            try { faders[fi].Value = intVal; }
+                            finally { faderFromEngine = false; }
+                        }
                     }
                 
             }

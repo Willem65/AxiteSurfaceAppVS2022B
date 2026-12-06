@@ -26,7 +26,10 @@ namespace AxiteSurfaceApp
         //bool checkBoxState = false;
 
         bool debugList = false;
-        bool MotorFader = false;  // debugList = checkBox2.Checked;
+        // false = gedrag als surface ZONDER motorfaders: de faders op het scherm volgen de engine niet;
+        // bij Connect stuurt de app zijn eigen faderstanden naar de engine (StartFaderSync).
+        // Aan te zetten met checkBox3 in de debug-weergave.
+        bool MotorFader = false;
         bool connected = false, enableVU = true;
         int Tinterval1;
 
@@ -42,6 +45,10 @@ namespace AxiteSurfaceApp
             this.DoubleBuffered = true;
 
             VuMetersReset();   // VU-meters starten op nul
+
+            LoadSettings();    // laatste IP en surface-nummer (opgehoogd als dat al in gebruik is)
+
+            checkBox3.Checked = MotorFader;   // vinkje 'motor fader' gelijk aan de standaard
 
             buttonNotVisable();
 
@@ -403,8 +410,15 @@ namespace AxiteSurfaceApp
                     MessageBox.Show("Surface number must be 1..65535");
                     return;
                 }
+                if (!ClaimSurface(surfaceId))
+                {
+                    MessageBox.Show("Surface " + surfaceId + " is already in use by another AxiteSurfaceApp");
+                    return;
+                }
+                SaveSettings(ip, surfaceId);
                 connected = true;
                 connectToObjects(ipA, ipB, ipC, ipD, surfaceId);
+                StartFaderSync();   // eigen faderstanden naar de engine, zoals een surface zonder motorfaders
                 listBox1.Items.Add("Connected ! (surface " + surfaceId + ")");
                 buttonVisable();
             }
