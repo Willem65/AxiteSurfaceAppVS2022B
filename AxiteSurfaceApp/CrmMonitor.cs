@@ -56,6 +56,32 @@ namespace AxiteSurfaceApp
             }
         }
 
+        // Muiswieltje boven de -, de + of het percentage van een potmeter: 1 stap per wieltjesklik
+        void SetupMonitorWheel()
+        {
+            for (int n = 1; n <= levelMon.Length; n++)
+            {
+                int m = n - 1;
+                string[] names = { "_" + n.ToString("D2") + "butMec", "_" + n.ToString("D2") + "butPec", "labMpp" + n };
+                foreach (string name in names)
+                {
+                    Control c = Controls.Find(name, true).FirstOrDefault();
+                    if (c == null)
+                        continue;
+                    c.MouseWheel += (s, e) =>
+                    {
+                        int notches = e.Delta / 120;   // 1 wieltjesklik = 120
+                        if (notches == 0)
+                            notches = Math.Sign(e.Delta);   // touchpads geven kleinere stapjes
+                        EncoderTurn(m, notches * MON_STEP);
+                        HandledMouseEventArgs he = e as HandledMouseEventArgs;
+                        if (he != null)
+                            he.Handled = true;   // het formulier zelf niet laten scrollen
+                    };
+                }
+            }
+        }
+
         private void EncoderTurn(int m, int direction)
         {
             if (m < 0 || m >= levelMon.Length)

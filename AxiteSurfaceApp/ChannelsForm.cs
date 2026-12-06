@@ -50,6 +50,8 @@ namespace AxiteSurfaceApp
 
             checkBox3.Checked = MotorFader;   // vinkje 'motor fader' gelijk aan de standaard
 
+            SetupMonitorWheel();   // muiswieltje op de CRM-potmeters
+
             buttonNotVisable();
 
             NAudio.CoreAudioApi.MMDeviceEnumerator enumerator = new NAudio.CoreAudioApi.MMDeviceEnumerator();
