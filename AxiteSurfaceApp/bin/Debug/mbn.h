@@ -458,7 +458,7 @@ MBN_EXPORT char retString(char *);
    
 
 
-MBN_EXPORT void connectToObjects(int, int, int, int);
+MBN_EXPORT void connectToObjects(int, int, int, int, int);
 //MBN_EXPORT int mambaInit(int itf);
 //MBN_EXPORT int start(int num);
 MBN_EXPORT void sensor(unsigned short , int );

@@ -670,31 +670,72 @@ unsigned char buffer2[24];
 int num, oldNum=0, tel;
 
 int ui_6fbp_mambanet_init();
+unsigned short surfaceId = 0x505;   // UniqueIDPerProduct, wordt gezet door connectToObjects
 
 
 unsigned char valStr[80];
 int objct;
 
-char dumpnew[2180];
-char dump[2180];
+// Tabel met de LAATSTE waarde per object (1024..1343) + vlaggetje "veranderd".
+// De MambaNet-thread zet een waarde in de tabel (concatenateStr), de C#-timer
+// haalt alleen de veranderde objecten op (retString). Komt een object vaker
+// binnen tussen twee timer-ticks, dan telt alleen de laatste waarde.
+// Max. uitvoer: OBJ_COUNT * OBJ_STRLEN = 10240 tekens, kleiner dan de
+// StringBuilder in C# (0x5024 = 20516 tekens): kan dus nooit overlopen.
+#define OBJ_FIRST  1024
+#define OBJ_COUNT  320
+#define OBJ_STRLEN 32
+#define DUMPSIZE   (OBJ_COUNT * OBJ_STRLEN + 1)
 
+char objStr[OBJ_COUNT][OBJ_STRLEN];   // "#oooo_vvvv" per object
+unsigned char objDirty[OBJ_COUNT];    // 1 = veranderd sinds de vorige retString
+char dumpnew[DUMPSIZE];               // laatst opgehaalde set (zoals voorheen)
 
+// MambaNet-thread schrijft, C#-timer leest: daarom een lock om de tabel.
+pthread_mutex_t dumpLock = PTHREAD_MUTEX_INITIALIZER;
 
-concatenateStr(int upddump)
+// upddump = "#oooo_..." ; het objectnummer staat in de eerste 4 cijfers
+void concatenateStr(const char *upddump)
 {
-	strcat(dump,upddump);			
-	strcpy(dumpnew,dump);
-	
-	// int buffer[10];
-	// sprintf(buffer, "#%04d_%04d", 1084, 1023);
-	// strcpy(dumpnew,buffer);
+	int idx = atoi(upddump + 1) - OBJ_FIRST;
+
+	if (upddump[0] != '#' || idx < 0 || idx >= OBJ_COUNT)
+		return;
+
+	pthread_mutex_lock(&dumpLock);
+	strncpy(objStr[idx], upddump, OBJ_STRLEN - 1);
+	objStr[idx][OBJ_STRLEN - 1] = '\0';
+	objDirty[idx] = 1;
+	pthread_mutex_unlock(&dumpLock);
 }
 
 // Nu komt het in C# terecht
-MBN_EXPORT char retString(char *stringOut) 
-{	
+MBN_EXPORT char retString(char *stringOut)
+{
+	char out[DUMPSIZE];
+	size_t len = 0;
+	int i;
+
+	pthread_mutex_lock(&dumpLock);
+	for (i = 0; i < OBJ_COUNT; i++)
+	{
+		if (objDirty[i])
+		{
+			size_t n = strlen(objStr[i]);
+			memcpy(out + len, objStr[i], n);
+			len += n;
+			objDirty[i] = 0;
+		}
+	}
+	out[len] = '\0';
+
+	// Niets veranderd: net als voorheen de vorige set nog eens teruggeven
+	if (len > 0)
+		memcpy(dumpnew, out, len + 1);
+
 	sprintf(stringOut, "%s\n", dumpnew);
-	dump[0]='\0';
+	pthread_mutex_unlock(&dumpLock);
+	return 0;
 }
 
 // Callback functie
@@ -746,7 +787,7 @@ MBN_EXPORT void mSetActuatorData(struct mbn_handler *mbn, unsigned short object,
 		if ( (object >= 1114) && (object <=1137) )
 			sw = object-1114;
 		else if ( (object >= 1290) && (object <=1338) )
-			sw = object-1290;
+			sw = 24 + (object-1290);   // CRM: eigen bereik na de 24 module-switches
 		OffColor[sw] = data.UInt;
 	}
 	
@@ -759,7 +800,7 @@ MBN_EXPORT void mSetActuatorData(struct mbn_handler *mbn, unsigned short object,
 		if ( (object >= 1090) && (object <=1113) )
 			sw = object-1090;
 		else if ( (object >= 1241) && (object <=1289) )
-			sw = object-1241;
+			sw = 24 + (object-1241);   // CRM: eigen bereik na de 24 module-switches
 		OnColor[sw] = data.UInt;
 	}	
 	
@@ -771,7 +812,7 @@ MBN_EXPORT void mSetActuatorData(struct mbn_handler *mbn, unsigned short object,
 		if ( (object >= 1060) && (object <=1083) )
 			sw = object-1060;
 		else if ( (object >= 1192) && (object <=1240) ) 
-			sw = object-1192;
+			sw = 24 + (object-1192);   // CRM: eigen bereik na de 24 module-switches
 		SwitchState[sw] = data.State;
 		
 		if( OnColor[sw] == 0 ) OnColor[sw] = 2;
@@ -795,7 +836,7 @@ MBN_EXPORT void mSetActuatorData(struct mbn_handler *mbn, unsigned short object,
 		mod = object-1084;
 		FaderLevel[mod] = data.UInt;
 
-		int buffer[OBJVALBUF];
+		char buffer[OBJVALBUF];
 		sprintf(buffer, "#%04d_%04d", object, FaderLevel[mod]);
 		concatenateStr(buffer);
 		//strcpy(dumpnew,buffer);	
@@ -847,7 +888,7 @@ int ui_6fbp_mambanet_init()
 	sprintf(thisnode.Name, "Axite-UI-6FBP-CRM");	
 	thisnode.ManufacturerID = 0x0001;
 	thisnode.ProductID = 0x0022;
-	thisnode.UniqueIDPerProduct = 0x505;   //UniqueIDPerProduct
+	thisnode.UniqueIDPerProduct = surfaceId;   //UniqueIDPerProduct = surface-nummer uit de app (standaard 0x505 = 1285)
 	thisnode.HardwareMajorRevision = 0;
 	thisnode.HardwareMinorRevision = 0;
 	thisnode.FirmwareMajorRevision = 1;
@@ -1047,8 +1088,12 @@ int ui_6fbp_mambanet_init()
 
 
 
-MBN_EXPORT void connectToObjects(int ipA, int ipB, int ipC, int ipD)
+MBN_EXPORT void connectToObjects(int ipA, int ipB, int ipC, int ipD, int surfId)
 {	
+	// Surface-nummer = UniqueIDPerProduct van deze node (1..65535, anders standaard 0x505)
+	if (surfId >= 1 && surfId <= 65535)
+		surfaceId = (unsigned short)surfId;
+
 	//itf = mbnUDPOpen("192.168.1.76", "34848", NULL, error);  // Maak verbinding met ethernet
 	//itf = mbnUDPOpen("192.168.0.222", "34848", NULL, error);  // Maak verbinding met ethernet
 	

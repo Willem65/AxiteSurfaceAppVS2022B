@@ -480,27 +480,28 @@
             // 
             // comboBox1
             // 
-            this.comboBox1.Font = new System.Drawing.Font("Arial Unicode MS", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.comboBox1.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.comboBox1.FormattingEnabled = true;
             this.comboBox1.Items.AddRange(new object[] {
             "192.168.0.222",
-            "192.168.0.200",
+            "192.168.1.117",
             "192.168.1.76",
             "192.168.1.79"});
             this.comboBox1.Location = new System.Drawing.Point(182, 26);
             this.comboBox1.Name = "comboBox1";
-            this.comboBox1.Size = new System.Drawing.Size(94, 23);
+            this.comboBox1.Size = new System.Drawing.Size(94, 21);
             this.comboBox1.TabIndex = 55;
+            this.comboBox1.SelectedIndexChanged += new System.EventHandler(this.comboBox1_SelectedIndexChanged);
             // 
             // comboBox2
             // 
-            this.comboBox2.Font = new System.Drawing.Font("Arial Unicode MS", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.comboBox2.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.comboBox2.FormattingEnabled = true;
             this.comboBox2.Items.AddRange(new object[] {
             " "});
             this.comboBox2.Location = new System.Drawing.Point(1026, 136);
             this.comboBox2.Name = "comboBox2";
-            this.comboBox2.Size = new System.Drawing.Size(332, 23);
+            this.comboBox2.Size = new System.Drawing.Size(332, 21);
             this.comboBox2.TabIndex = 56;
             this.comboBox2.SelectedIndexChanged += new System.EventHandler(this.comboBox2_SelectedIndexChanged);
             // 
@@ -2975,7 +2976,7 @@
             this.surfaceNr.Name = "surfaceNr";
             this.surfaceNr.Size = new System.Drawing.Size(79, 20);
             this.surfaceNr.TabIndex = 286;
-            this.surfaceNr.Text = "1";
+            this.surfaceNr.Text = "1285";
             // 
             // labelSurface
             // 

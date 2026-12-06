@@ -364,8 +364,9 @@ namespace AxiteSurfaceApp
         [DllImport("mbn.dll", CharSet = CharSet.Ansi, EntryPoint = "sensor@8")] // CharSet = CharSet.Ansi, EntryPoint = "mbnVersion@0", ExactSpelling = false, CallingConvention = CallingConvention.Cdecl)]
         public static extern void sensor(int obj, int num);
 
-        [DllImport("mbn.dll", CharSet = CharSet.Ansi, EntryPoint = "connectToObjects@16")]
-        public static extern void connectToObjects(int A, int B, int C, int D);
+        // E = surface-nummer = UniqueIDPerProduct van deze MambaNet-node (1..65535; anders gebruikt de dll 1285)
+        [DllImport("mbn.dll", CharSet = CharSet.Ansi, EntryPoint = "connectToObjects@20")]
+        public static extern void connectToObjects(int A, int B, int C, int D, int E);
 
         private void ConnectButton_Click(object sender, EventArgs e)
         {
@@ -388,9 +389,15 @@ namespace AxiteSurfaceApp
             }
             if (connected == false)
             {
+                int surfaceId;
+                if (!int.TryParse(surfaceNr.Text, out surfaceId) || surfaceId < 1 || surfaceId > 65535)
+                {
+                    MessageBox.Show("Surface number must be 1..65535");
+                    return;
+                }
                 connected = true;
-                connectToObjects(ipA, ipB, ipC, ipD);
-                listBox1.Items.Add("Connected !");
+                connectToObjects(ipA, ipB, ipC, ipD, surfaceId);
+                listBox1.Items.Add("Connected ! (surface " + surfaceId + ")");
                 buttonVisable();
             }
             else
@@ -629,6 +636,11 @@ namespace AxiteSurfaceApp
         }
 
         private void displayLabel1_1_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void comboBox1_SelectedIndexChanged(object sender, EventArgs e)
         {
 
         }
