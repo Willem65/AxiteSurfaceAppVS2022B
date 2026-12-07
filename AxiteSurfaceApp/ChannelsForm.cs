@@ -53,6 +53,17 @@ namespace AxiteSurfaceApp
             SetupMonitorWheel();        // muiswieltje op de CRM-potmeters
             SetupModuleEncoderWheel();  // muiswieltje op de module-encoders onder de displays
 
+            // Displayregels met vaste tekenbreedte, zoals het echte 8-tekens display: de engine zet
+            // bij pan een '[', '|' of ']' op een vaste positie tussen spaties. Met een proportioneel
+            // font (spatie smaller dan '[') schoof het pan-haakje niet gelijkmatig mee.
+            for (int t = 1; t <= 6; t++)
+                foreach (string n in new[] { "label" + t + "_2", "label" + t + "_3" })
+                {
+                    Control c = Controls.Find(n, true).FirstOrDefault();
+                    if (c != null)
+                        c.Font = new Font("Consolas", 8.25F, FontStyle.Regular, GraphicsUnit.Point);
+                }
+
             buttonNotVisable();
 
             NAudio.CoreAudioApi.MMDeviceEnumerator enumerator = new NAudio.CoreAudioApi.MMDeviceEnumerator();
