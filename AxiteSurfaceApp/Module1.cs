@@ -43,14 +43,34 @@ namespace AxiteSurfaceApp
                 sensor(1072+m, UpDown);
             else if (bTxt == "Start")
                 sensor(1078+m, UpDown);
-            else if (bTxt == "-")  
-                sensor(1048 + m, -UpDown);   //<---------------------- Contact encoder min (indrukken -1, loslaten 0; spiegelbeeld van +)
+            else if (bTxt == "-")
+                sensor(1048 + m, -UpDown * (UpDown != 0 ? EncoderStep(m) : 0));   //<---------------------- Contact encoder min (indrukken -stap, loslaten 0; spiegelbeeld van +)
             else if (bTxt == "+")
-                sensor(1048 + m, UpDown);    //<---------------------- Contact encoder plus
+                sensor(1048 + m, UpDown * (UpDown != 0 ? EncoderStep(m) : 0));    //<---------------------- Contact encoder plus
             else if (bTxt == "o")
                 sensor(1054 + m, UpDown);    //<---------------------- Contact encoders switch
         }
 
+
+        //---------------------- Versnelling module-encoders -----------------------------------------
+        // Een echte encoder geeft bij snel draaien grotere stappen. Pan loopt in de engine van 0..1023
+        // met 1 per stap, dus zonder versnelling zijn ~500 klikken nodig om naar één kant te gaan.
+        // Langzaam (> 250 ms tussen stappen) blijft 1 stap, zodat fijn regelen gewoon kan.
+        readonly DateTime[] encoderLast = new DateTime[6];
+
+        int EncoderStep(int m)
+        {
+            if (m < 0 || m >= encoderLast.Length)
+                return 1;
+            DateTime now = DateTime.Now;
+            double ms = (now - encoderLast[m]).TotalMilliseconds;
+            encoderLast[m] = now;
+            if (ms < 40) return 16;
+            if (ms < 80) return 8;
+            if (ms < 150) return 4;
+            if (ms < 250) return 2;
+            return 1;
+        }
 
         //---------------------- Muiswieltje op de module-encoders ----------------------------------
         // Boven de -, + of o van een module-encoder (buttonN_2EncN, buttonN_1EncP, buttonN_3Enc):
@@ -71,10 +91,10 @@ namespace AxiteSurfaceApp
                         int notches = e.Delta / 120;   // 1 wieltjesklik = 120
                         if (notches == 0)
                             notches = Math.Sign(e.Delta);
-                        int step = notches > 0 ? 1 : -1;
+                        int dir = notches > 0 ? 1 : -1;
                         for (int i = 0; i < Math.Abs(notches); i++)
                         {
-                            sensor(1048 + m, step);
+                            sensor(1048 + m, dir * EncoderStep(m));
                             sensor(1048 + m, 0);
                         }
                         HandledMouseEventArgs he = e as HandledMouseEventArgs;
